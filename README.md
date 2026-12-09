@@ -1,0 +1,34 @@
+# Avaliação de Projetos Integradores
+
+Aplicativo para avaliar projetos da III Mostra de Projetos Integradores do IFSP, Campus São José do Rio Preto. O professor atribui níveis aos 24 subcritérios e registra um parecer. O aplicativo calcula as seis notas e o total de até 60 pontos.
+
+## Abrir no celular
+
+Abra o [aplicativo no GitHub Pages](https://profedmarsantos.github.io/projeto-integrador/) no navegador do celular. Após a primeira carga completa e a preparação do cache, o aplicativo pode ser reaberto nesse endereço mesmo sem internet.
+
+### Executar pela rede local
+
+1. Conecte o computador e o celular à mesma rede Wi-Fi privada.
+2. No computador com Node.js, abra um terminal na pasta do projeto e execute `node servidor.cjs`.
+3. No celular, abra no navegador o endereço da rede local exibido no terminal, por exemplo `http://192.168.1.20:8080/`. Use o endereço correspondente à conexão Wi-Fi do computador. No próprio computador, use `http://localhost:8080/`.
+4. Mantenha o terminal aberto durante a sessão. Para encerrar o servidor, pressione Ctrl+C.
+
+O servidor entrega somente os arquivos estáticos do aplicativo. A rede local funciona mesmo sem acesso à internet. Para recarregar a página, o celular precisa conseguir acessar o computador. Se o endereço falhar, confira a rede, o endereço IP e se o firewall permite acesso ao Node.js na rede privada. Redes de convidados podem bloquear comunicação entre dispositivos.
+
+Se a porta 8080 estiver ocupada, execute `node servidor.cjs 8081`. Escolha a porta antes de iniciar as avaliações e depois use sempre o mesmo endereço e porta.
+
+## Avaliar um projeto
+
+Crie uma avaliação e informe o título e o avaliador. Em cada questão, deslize o controle ou toque no nível desejado. Os níveis correspondem a 0%, 50%, 75% e 100% do peso do subcritério. Uma seleção de zero representa uma avaliação válida. Um item sem seleção continua pendente.
+
+Registre uma justificativa para cada questão com nota de até 5,0. Preencha o parecer e revise a avaliação antes de finalizar. Uma avaliação finalizada pode ser reaberta para ajustes.
+
+## Guardar e transferir avaliações
+
+As alterações são salvas no navegador do aparelho usado para avaliar. Confira o indicador de salvamento. Utilize o mesmo navegador, perfil, endereço e porta para retomar. A navegação privada, a limpeza dos dados do site e a mudança de aparelho podem impedir o acesso aos registros.
+
+Exporte o backup JSON para guardar uma cópia das avaliações ou transferi-las a outro aparelho. Use a importação para recuperar a cópia. Na revisão, é possível baixar o PDF diretamente ou imprimir a avaliação pelo diálogo do navegador.
+
+## Conferir as regras
+
+Execute `node --test core.test.cjs` na pasta do projeto. As regras de pontuação, pesos, critérios de aceitação e decisões provisórias estão no [documento de requisitos](files/PRD-avaliacao-projetos-integradores.md). As quatro páginas da ficha institucional estão em [files/formulario](files/formulario/).

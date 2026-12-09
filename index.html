@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14594d">
+  <title>Caderno de avaliação · IFSP</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="editor.css">
+  <script defer src="core.js"></script>
+  <script defer src="pdf.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="editor.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="topinner">
+    <a class="brand" href="./" aria-label="IFSP · Meus projetos"><span class="ifmark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>IFSP</strong></a>
+    <span class="campus">Campus São José do Rio Preto</span>
+    <details class="backup"><summary><span data-icon="archive"></span> Backup</summary>
+      <div class="menu"><button id="export">Exportar JSON</button><button id="import">Importar JSON</button><small>Limpar o navegador ou usar outro perfil pode tornar os registros indisponíveis. Guarde uma cópia.</small></div>
+    </details>
+  </div></header>
+  <div id="notice" role="status" hidden></div>
+  <main id="main"></main>
+  <footer class="sitefoot"><span data-icon="device"></span><span id="storage-status" role="status">Armazenamento neste navegador</span></footer>
+  <dialog id="new-dialog"><form id="new-form">
+    <div class="dialoghead"><span class="eyebrow">CADERNO DE AVALIAÇÃO</span><button type="button" class="quiet" id="cancel" aria-label="Fechar">×</button></div>
+    <h2>Novo projeto</h2>
+    <label>Título do projeto<input id="title-input" required autofocus placeholder="Digite o título do projeto"></label>
+    <label>Avaliador<input id="reviewer-input" required value="Prof. Edmar Santos"></label>
+    <button class="primary">Iniciar avaliação</button>
+  </form></dialog>
+  <input type="file" id="backup-file" accept=".json,application/json" hidden>
+</body></html>
