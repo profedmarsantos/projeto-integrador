@@ -66,7 +66,7 @@ const Core = (() => {
     }
   ];
 
-  function create(titulo = '', avaliador = 'Prof. Edmar Santos') {
+  function create(titulo = '', avaliador = '') {
     const now = new Date().toISOString();
     const respostas = {};
     for (const [index, question] of questions.entries()) {

@@ -1,4 +1,4 @@
-const cacheName = 'ifsp-pi-caderno-v1';
+const cacheName = 'ifsp-pi-caderno-v2';
 const assets = ['./','./index.html','./app.js','./core.js','./pdf.js','./editor.js','./style.css','./editor.css'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)));

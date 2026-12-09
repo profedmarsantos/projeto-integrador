@@ -15,6 +15,7 @@
   let storage;
   try { storage = window.localStorage; } catch {}
   const state = Core.store(storage);
+  const reviewerKey = 'ifsp.pi.avaliador.v1';
   const records = () => state.db.avaliacoes;
   function warning(message) {
     $('notice').textContent = message;
@@ -59,7 +60,14 @@
       (count ? '<div class="tools"><input id="search" type="search" aria-label="Buscar projeto por título" placeholder="Buscar por título"><select id="filter" aria-label="Filtrar por situação"><option value="">Todos os status</option><option value="rascunho">Rascunhos</option><option value="finalizada">Finalizadas</option></select></div>' : '')+
       '<section class="project-list" id="projects" aria-label="Lista de projetos"></section>';
     list();
-    $('new').onclick = () => { $('new-form').reset(); $('new-dialog').showModal(); };
+    $('new').onclick = () => {
+      $('new-form').reset();
+      let remembered = '';
+      try { remembered = storage.getItem(reviewerKey) || ''; } catch {}
+      $('reviewer-input').value = remembered;
+      $('remember-reviewer').checked = Boolean(remembered);
+      $('new-dialog').showModal();
+    };
     $('search')?.addEventListener('input',list);
     $('filter')?.addEventListener('change',list);
     $('projects').onclick = e=>{
@@ -84,6 +92,12 @@
     const record = Core.create(title,reviewer);
     records().push(record);
     save(record);
+    try {
+      if ($('remember-reviewer').checked) storage.setItem(reviewerKey,reviewer);
+      else storage.removeItem(reviewerKey);
+    } catch {
+      if (!state.error) warning('Não foi possível salvar a preferência de nome neste navegador.');
+    }
     $('new-dialog').close();
     Editor.open(record);
   };

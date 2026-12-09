@@ -28,7 +28,8 @@
     <div class="dialoghead"><span class="eyebrow">CADERNO DE AVALIAÇÃO</span><button type="button" class="quiet" id="cancel" aria-label="Fechar">×</button></div>
     <h2>Novo projeto</h2>
     <label>Título do projeto<input id="title-input" required autofocus placeholder="Digite o título do projeto"></label>
-    <label>Avaliador<input id="reviewer-input" required value="Prof. Edmar Santos"></label>
+    <label>Avaliador<input id="reviewer-input" required autocomplete="off"></label>
+    <label class="remember-reviewer"><input id="remember-reviewer" type="checkbox"> Lembrar meu nome neste navegador</label>
     <button class="primary">Iniciar avaliação</button>
   </form></dialog>
   <input type="file" id="backup-file" accept=".json,application/json" hidden>

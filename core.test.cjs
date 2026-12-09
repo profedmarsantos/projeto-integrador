@@ -32,6 +32,7 @@ test('seis questões de peso 10 cobrem todos os 24 critérios', () => {
 
 test('avaliações com o mesmo título são independentes e distinguem zero de pendente', () => {
   const a = Core.create('Feira');
+  assert.equal(a.avaliador, '');
   const b = Core.create('Feira');
   assert.notEqual(a.id, b.id);
   assert.deepEqual(Core.score(a, 0), { value: 0, complete: false, count: 0 });
@@ -77,7 +78,7 @@ test('parecer obrigatório não afeta total e finalização depende dos dados', 
 test('grava e retoma rascunho, finalização e reabertura com as mesmas notas', () => {
   const storage = mockStorage();
   const first = Core.store(storage);
-  first.db.avaliacoes.push(Core.create('Mostra'));
+  first.db.avaliacoes.push(Core.create('Mostra','Avaliador'));
   first.save();
   const second = Core.store(storage);
   assert.deepEqual(second.db, first.db);
