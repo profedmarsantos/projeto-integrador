@@ -29,3 +29,5 @@ No Chrome em 320 × 568 e 390 × 740 pixels, todas as etapas couberam sem rolage
 Os onze testes da versão 3.0 passaram. Foram verificadas as 101 posições e a conservação de rascunhos e fichas finalizadas das versões 1.0 e 2.0 ao salvar e retomar um backup misto.
 
 No Chrome com tela de 320 × 568, as seis questões couberam sem rolar ou dividir os controles em grupos. Foram conferidos o arraste por toque, a seleção por teclado, a preservação das notas antigas e o download do PDF de quatro páginas com total de 60/60.
+
+Após o relato de controles discretos em fichas antigas, o editor passou a usar um único controle de 0 a 10 com passo 0,1 em todas as versões. A primeira edição de pontuação numa ficha antiga registra a precisão decimal no backup, preservando sua rubrica e as demais respostas. A ajuda omite o texto da escala. A versão de cache v5 carrega os scripts e estilos por URLs versionadas; o endereço com `?v=5` usa a mesma origem e armazenamento das avaliações.

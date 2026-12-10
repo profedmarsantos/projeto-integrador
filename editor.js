@@ -1,8 +1,6 @@
 (() => {
   'use strict';
 
-  const levelNames = ['Não atende', 'Parcial', 'Satisfatório', 'Pleno'];
-  const pointFormat = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 2});
   const titles = ['Título','Introdução e justificativa','Objetivos','Metodologia','Resultados esperados','Referências'];
   const shortLabels = [
     ['Clareza do problema','Brevidade e objetividade'],
@@ -20,11 +18,9 @@
   const scores = () => questions().map((_, i) => Core.score(record,i));
   const esc = value => App.esc(value);
   const projectTitle = () => record.titulo.trim() || 'Projeto sem título';
-  const points = (item,level) => pointFormat.format(item.weight * level / 100);
   const by = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
   const sectionNames = () => [...questions().map(q=>q.title), 'Parecer qualitativo', 'Revisão'];
-  const continuous = () => Core.usesContinuousScale(record);
 
   function flushScore() {
     clearTimeout(saveTimer);
@@ -35,10 +31,10 @@
   }
 
   function criterion(item,index) {
-    const label = continuous() ? shortLabels[step][index] : item.label;
+    const label = record.rubricVersion==='1.0' ? item.label : shortLabels[step][index];
     return `<section class="ed-item" data-item="${esc(item.id)}">
       <div class="ed-label"><h2 id="ed-item-${esc(item.id)}">${esc(label)}</h2><span data-selection></span></div>
-      <div class="ed-track"><input data-range type="range" min="0" max="${continuous() ? 10 : 3}" step="${continuous() ? '0.1' : 1}" aria-labelledby="ed-item-${esc(item.id)}"></div>
+      <div class="ed-track"><input data-range type="range" min="0" max="10" step="0.1" aria-labelledby="ed-item-${esc(item.id)}"></div>
     </section>`;
   }
 
@@ -46,13 +42,12 @@
     const level = answer(step).niveis[item.id];
     const slider = box.querySelector('[data-range]');
     const empty = level == null;
-    const position = empty ? 0 : continuous() ? level / 10 : Core.levels.indexOf(level);
-    const selection = empty ? '—' : continuous() ? App.fmt(position) : points(item,level);
+    const position = empty ? 0 : level / 10;
+    const selection = empty ? '—' : App.fmt(position);
     box.dataset.empty = String(empty);
     box.querySelector('[data-selection]').textContent = selection;
     if (Number(slider.value) !== position) slider.value = position;
-    const spoken = continuous() ? selection + ' de 10' : levelNames[position] + ', ' + selection + ' pontos';
-    slider.setAttribute('aria-valuetext',empty ? 'Não avaliado' : spoken);
+    slider.setAttribute('aria-valuetext',empty ? 'Não avaliado' : selection + ' de 10');
   }
 
   function stepHeading(title) {
@@ -213,8 +208,9 @@
     if (final()) return;
     const box = element.closest('[data-item]');
     const item = questions()[step].items.find(c=>c.id===box.dataset.item);
-    const level = value<0 ? null : continuous() ? Math.round(value * 10) : Core.levels[value];
+    const level = value<0 ? null : Math.round(value * 10);
     if (answer(step).niveis[item.id]===level) return;
+    if (!Core.usesContinuousScale(record)) record.scoreScale='tenths';
     answer(step).niveis[item.id]=level;
     paint(box,item);
     refresh();
@@ -240,7 +236,7 @@
       <p>${s.complete ? Core.category(s.value) : 'Nota parcial'}</p>
       <ul>${q.items.map(item=>{
         const level=answer(i).niveis[item.id];
-        const value = level==null ? 'Sem nota' : continuous() ? App.fmt(level/10)+' / 10' : levelNames[Core.levels.indexOf(level)]+' · '+points(item,level)+' pt';
+        const value = level==null ? 'Sem nota' : App.fmt(level/10)+' / 10';
         return `<li>${esc(item.label)} <b>${value}</b></li>`;
       }).join('')}</ul>
       <p class="ed-text">${esc(answer(i).observacoes || 'Sem observações.')}</p></details>`;
@@ -273,8 +269,7 @@
           `<button type="button" data-step="${i}" ${final()&&i!==7?'disabled':''} ${step===i?'aria-current="step"':''}>${i<7 ? (i+1)+'. ' : ''}${esc(name)}</button>`).join('')}</div>`,trigger);
       case 'help': {
         const q=questions()[step];
-        const guide = continuous() ? 'Atribua de 0,0 a 10,0 a cada aspecto em passos de 0,1. A nota da questão é a média ponderada pelos pesos abaixo.' : 'Arraste o marcador entre os quatro níveis: Não atende (0%), Parcial (50%), Satisfatório (75%) e Pleno (100%).';
-        return openDialog(q.title,`<p>${esc(q.help)}</p><h3>Escala da rubrica</h3><p>${guide}</p><ul>${q.items.map(item=>`<li>${esc(item.label)} · Peso ${item.weight}</li>`).join('')}</ul>
+        return openDialog(q.title,`<p>${esc(q.help)}</p><ul>${q.items.map(item=>`<li>${esc(item.label)} · Peso ${item.weight}</li>`).join('')}</ul>
           <h3>Desfazer pontuação</h3><div class="ed-sections">${q.items.map(item=>`<button type="button" data-unset="${esc(item.id)}" ${answer(step).niveis[item.id]===null?'disabled':''}>Desfazer · ${esc(item.label)}</button>`).join('')}</div>
           <button type="button" class="quiet" data-action="clear">Limpar questão</button>`,trigger);
       }

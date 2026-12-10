@@ -19,9 +19,9 @@ Se a porta 8080 estiver ocupada, execute `node servidor.cjs 8081`. Escolha a por
 
 ## Avaliar um projeto
 
-As avaliações novas usam 18 controles extraídos dos enunciados. A primeira questão considera somente o título. Cada ficha conserva os critérios, a escala e os pesos usados na sua criação, inclusive ao retomar um rascunho ou importar um backup.
+As avaliações novas usam 18 controles extraídos dos enunciados. A primeira questão considera somente o título. Cada ficha conserva os critérios e os pesos usados na sua criação, inclusive ao retomar um rascunho ou importar um backup.
 
-Crie uma avaliação e informe o título e o avaliador. Deslize cada marcador para atribuir uma nota de 0,0 a 10,0 em passos de 0,1. A nota da questão é a média ponderada dos critérios, arredondada a uma casa decimal. Um zero atribuído é válido. Um critério sem seleção continua pendente. Fichas das versões 1.0 e 2.0 mantêm os quatro níveis originais.
+Crie uma avaliação e informe o título e o avaliador. Deslize cada marcador para atribuir uma nota de 0,0 a 10,0 em passos de 0,1. A nota da questão é a média ponderada dos critérios, arredondada a uma casa decimal. Um zero atribuído é válido. Um critério sem seleção continua pendente. A mesma precisão está disponível ao editar uma ficha antiga, com seus critérios e pesos originais.
 
 Registre uma justificativa para cada questão com nota de até 5,0. Preencha o parecer e revise a avaliação antes de finalizar. Uma avaliação finalizada pode ser reaberta para ajustes.
 

@@ -128,7 +128,7 @@ const Core = (() => {
   const rubrics = new Map([['1.0', questionsV1], ['2.0', questions], ['3.0', questions]]);
 
   function usesContinuousScale(record) {
-    return record.rubricVersion === '3.0';
+    return record.rubricVersion === '3.0' || record.scoreScale === 'tenths';
   }
 
   function validLevel(record, level) {
@@ -216,6 +216,7 @@ const Core = (() => {
     const ids = new Set();
     for (const record of db.avaliacoes) {
       if (!isObject(record) || !rubrics.has(record.rubricVersion) ||
+          (record.scoreScale !== undefined && record.scoreScale !== 'tenths') ||
           !['id', 'titulo', 'avaliador', 'parecer'].every(field => typeof record[field] === 'string') ||
           !record.id.trim() || ids.has(record.id) ||
           !['rascunho', 'finalizada'].includes(record.status) ||

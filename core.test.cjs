@@ -249,6 +249,12 @@ test('preserva rascunhos e finalizadas 1.0 e 2.0 ao abrir, salvar e importar bac
     const invalid = structuredClone(legacy);
     invalid.respostas.q1.niveis['1.1'] = 33;
     assert.throws(() => Core.validate({schemaVersion: 1, avaliacoes: [invalid]}), /questão 1/);
+    const edited = structuredClone(legacy);
+    edited.scoreScale = 'tenths';
+    edited.respostas.q1.niveis['1.1'] = 16;
+    const editedBackup = {schemaVersion: 1, avaliacoes: [edited]};
+    assert.deepEqual(Core.validate(JSON.parse(JSON.stringify(editedBackup))), editedBackup);
+    assert.equal(Core.score(edited, 1).value, Core.score(legacy, 1).value);
   }
   mixedBackup.avaliacoes[0].rubricVersion = '2.0';
   assert.throws(() => Core.validate(mixedBackup), /questão 1/);
