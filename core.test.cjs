@@ -11,7 +11,7 @@ function fill(record, level) {
 }
 
 function total(record) {
-  return Core.questions.reduce((sum, _, index) => sum + Core.score(record, index).value, 0);
+  return Core.questionsFor(record).reduce((sum, _, index) => sum + Core.score(record, index).value, 0);
 }
 
 function mockStorage() {
@@ -22,11 +22,14 @@ function mockStorage() {
   };
 }
 
-test('seis questões de peso 10 cobrem todos os 24 critérios', () => {
-  assert.equal(Core.questions.length, 6);
+test('novas avaliações usam 18 critérios da versão 2.0, com peso 10 por questão', () => {
+  const record = Core.create();
+  assert.equal(record.rubricVersion, '2.0');
+  assert.equal(Core.questionsFor(record), Core.questions);
+  assert.deepEqual(Core.questions.map(q => q.items.length), [2, 5, 2, 1, 3, 5]);
+  assert.doesNotMatch(JSON.stringify(Core.questions[0]), /resumo/i);
   const ids = Core.questions.flatMap(q => q.items.map(item => item.id));
-  assert.equal(ids.length, 24);
-  assert.equal(new Set(ids).size, 24);
+  assert.equal(new Set(ids).size, 18);
   for (const q of Core.questions) assert.equal(q.items.reduce((sum, i) => sum + i.weight, 0), 10);
 });
 
@@ -37,27 +40,28 @@ test('avaliações com o mesmo título são independentes e distinguem zero de p
   assert.notEqual(a.id, b.id);
   assert.deepEqual(Core.score(a, 0), { value: 0, complete: false, count: 0 });
   fill(a, 0);
-  assert.deepEqual(Core.score(a, 0), { value: 0, complete: true, count: 5 });
+  assert.deepEqual(Core.score(a, 0), { value: 0, complete: true, count: 2 });
   assert.equal(b.respostas.q1.niveis['1.1'], null);
   assert.equal(total(a), 0);
   fill(a, 100);
   assert.equal(total(a), 60);
 });
 
-test('exemplo Q1, limites de classificação e justificativas', () => {
+test('arredonda a questão depois da soma e exige justificativa conforme a nota exibida', () => {
   const r = Core.create('Feira');
-  const levels = [100, 75, 50, 100, 0];
-  Core.questions[0].items.forEach(({ id }, i) => { r.respostas.q1.niveis[id] = levels[i]; });
-  assert.deepEqual(Core.score(r, 0), { value: 6.5, complete: true, count: 5 });
+  r.respostas.q1.niveis = { '1.1': 75, '1.2': 100 };
+  assert.deepEqual(Core.score(r, 0), { value: 8.8, complete: true, count: 2 });
+  r.respostas.q1.niveis['1.2'] = 75;
+  assert.equal(Core.score(r, 0).value, 7.5);
   assert.deepEqual([0, 5, 5.1, 8, 8.1, 10].map(Core.category), [
     'Insatisfatório', 'Insatisfatório', 'Satisfatório', 'Satisfatório', 'Muito bom', 'Muito bom'
   ]);
   fill(r, 50);
   r.respostas.q1.observacoes = '   ';
   assert.match(Core.issues(r).find(i => i.step === 0).message, /justifique/);
-  r.respostas.q1.niveis['1.1'] = 75;
-  assert.equal(Core.score(r, 0).value, 5.5);
-  assert.equal(Core.issues(r).some(i => i.step === 0), false);
+  r.respostas.q2.niveis['2.1'] = 75;
+  assert.equal(Core.score(r, 1).value, 5.5);
+  assert.equal(Core.issues(r).some(i => i.step === 1), false);
   r.respostas.q1.niveis['1.1'] = null;
   assert.equal(Core.issues(r).some(i => i.step === 0), true);
 });
@@ -154,4 +158,47 @@ test('valida estrutura e consistência do backup, inclusive registros finalizado
     change(invalid);
     assert.throws(() => Core.validate(invalid));
   }
+});
+
+test('abre a ficha histórica e preserva o backup 1.0 ao salvar fichas 2.0', () => {
+  // Exemplo no formato histórico, independente dos IDs e pesos do código em teste.
+  const finalized = {
+    id: 'mostra-2026', rubricVersion: '1.0', titulo: 'Horta', avaliador: 'Avaliadora',
+    status: 'finalizada', createdAt: '2026-12-09T08:20:00.000Z',
+    updatedAt: '2026-12-09T08:50:00.000Z', finalizedAt: '2026-12-09T08:50:00.000Z',
+    respostas: {
+      q1: { niveis: { '1.1': 100, '1.2': 75, '1.3': 50, '1.4': 100, '1.5': 0 }, observacoes: 'Resumo parcial.' },
+      q2: { niveis: { '2.1': 100, '2.2': 75, '2.3': 50, '2.4': 50, '2.5': 100 }, observacoes: '' },
+      q3: { niveis: { '3.1': 50, '3.2': 100, '3.3': 75 }, observacoes: '' },
+      q4: { niveis: { '4.1': 0, '4.2': 100, '4.3': 50 }, observacoes: 'Faltou definir a abordagem.' },
+      q5: { niveis: { '5.1': 100, '5.2': 50, '5.3': 75 }, observacoes: '' },
+      q6: { niveis: { '6.1': 100, '6.2': 100, '6.3': 100, '6.4': 100, '6.5': 100 }, observacoes: '' }
+    },
+    parecer: 'Há possibilidade de continuidade.'
+  };
+  const draft = structuredClone(finalized);
+  Object.assign(draft, { id: 'rascunho-2026', status: 'rascunho', finalizedAt: null, parecer: '' });
+  draft.respostas.q4.niveis['4.2'] = null;
+  const original = { schemaVersion: 1, avaliacoes: [finalized, draft] };
+  const storage = mockStorage();
+  storage.setItem(Core.key, JSON.stringify(original));
+  const session = Core.store(storage);
+  assert.equal(session.error, '');
+  const [oldFinal, oldDraft] = session.db.avaliacoes;
+  const questions = Core.questionsFor(oldFinal);
+  assert.equal(questions[0].title, 'Título e resumo');
+  assert.deepEqual(questions.map(q => q.items.length), [5, 5, 3, 3, 3, 5]);
+  assert.deepEqual(questions.map((_, i) => Core.score(oldFinal, i).value), [6.5, 7.5, 7.5, 5, 8, 10]);
+  assert.deepEqual(Core.issues(oldFinal), []);
+  assert.deepEqual(Core.issues(oldDraft).map(i => i.step), [3, 6]);
+  assert.deepEqual(session.db, original);
+
+  const recent = Core.create('Nova avaliação');
+  session.db.avaliacoes.push(recent);
+  session.save();
+  const mixedBackup = JSON.parse(storage.getItem(Core.key));
+  assert.deepEqual(Core.validate(mixedBackup), { schemaVersion: 1, avaliacoes: [finalized, draft, recent] });
+  assert.deepEqual(Core.store(storage).db, mixedBackup);
+  mixedBackup.avaliacoes[0].rubricVersion = '2.0';
+  assert.throws(() => Core.validate(mixedBackup), /questão 1/);
 });

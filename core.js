@@ -3,7 +3,7 @@
 const Core = (() => {
   const key = 'ifsp.pi.avaliacoes.v1';
   const levels = [0, 50, 75, 100];
-  const questions = [
+  const questionsV1 = [
     {
       title: "Título e resumo",
       help: "O título deve dar uma ideia clara, da maneira mais breve e direta possível, do problema principal que o projeto abordará. O resumo deve sintetizar os pontos mais importantes do projeto — introdução, objetivos e metodologia(s) utilizada(s).",
@@ -66,6 +66,73 @@ const Core = (() => {
     }
   ];
 
+  // Os enunciados de Q2 a Q6 são os mesmos da ficha nas duas versões.
+  const questions = [
+    {
+      title: 'Título do projeto',
+      help: 'O título deve dar uma ideia clara, da maneira mais breve e direta possível, do problema principal que o projeto abordará.',
+      items: [
+        { id: '1.1', label: 'O título deixa claro o problema principal', weight: 5 },
+        { id: '1.2', label: 'O título é breve, direto e objetivo', weight: 5 }
+      ]
+    },
+    {
+      title: 'Introdução e justificativa',
+      help: questionsV1[1].help,
+      items: [
+        { id: '2.1', label: 'Descrição clara e concisa do problema', weight: 2 },
+        { id: '2.2', label: 'Importância e atualidade do problema', weight: 2 },
+        { id: '2.3', label: 'Pertinência dos objetivos', weight: 2 },
+        { id: '2.4', label: 'Possíveis impactos dos resultados', weight: 2 },
+        { id: '2.5', label: 'Relevância social, técnica e científica', weight: 2 }
+      ]
+    },
+    {
+      title: 'Objetivos',
+      help: questionsV1[2].help,
+      items: [
+        { id: '3.1', label: 'Objetivo geral como alvo mais abrangente', weight: 5 },
+        { id: '3.2', label: 'Objetivos específicos como metas do projeto', weight: 5 }
+      ]
+    },
+    {
+      title: 'Metodologia de desenvolvimento',
+      help: questionsV1[3].help,
+      items: [
+        { id: '4.1', label: 'Abordagens de elaboração e desenvolvimento definidas', weight: 10 }
+      ]
+    },
+    {
+      title: 'Resultados esperados',
+      help: questionsV1[4].help,
+      items: [
+        { id: '5.1', label: 'Resultados esperados', weight: 4 },
+        { id: '5.2', label: 'Clareza e concisão da apresentação', weight: 2 },
+        { id: '5.3', label: 'Impactos dos resultados esperados', weight: 4 }
+      ]
+    },
+    {
+      title: 'Referências bibliográficas',
+      help: questionsV1[5].help,
+      items: [
+        { id: '6.1', label: 'Relevância para o projeto', weight: 2 },
+        { id: '6.2', label: 'Clássicos articulados a abordagens atuais', weight: 2 },
+        { id: '6.3', label: 'Preferência por referências atuais', weight: 2 },
+        { id: '6.4', label: 'Preferência por artigos científicos, dissertações, teses e livros', weight: 2 },
+        { id: '6.5', label: 'Evita resumos de eventos, jornais e documentos técnicos', weight: 2 }
+      ]
+    }
+  ];
+
+  const currentVersion = '2.0';
+  const rubrics = new Map([['1.0', questionsV1], [currentVersion, questions]]);
+
+  function questionsFor(record) {
+    const selected = rubrics.get(record.rubricVersion);
+    if (!selected) throw new Error('Versão de rubrica incompatível.');
+    return selected;
+  }
+
   function create(titulo = '', avaliador = '') {
     const now = new Date().toISOString();
     const respostas = {};
@@ -79,13 +146,13 @@ const Core = (() => {
     const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
     const id = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     return {
-      id, rubricVersion: '1.0', titulo, avaliador, status: 'rascunho',
+      id, rubricVersion: currentVersion, titulo, avaliador, status: 'rascunho',
       createdAt: now, updatedAt: now, finalizedAt: null, respostas, parecer: ''
     };
   }
 
   function score(record, index) {
-    const items = questions[index].items;
+    const items = questionsFor(record)[index].items;
     const selected = record.respostas['q' + (index + 1)].niveis;
     let quarters = 0;
     let count = 0;
@@ -108,7 +175,7 @@ const Core = (() => {
     const result = [];
     if (!record.titulo.trim()) result.push({ step: 7, message: 'Informe o título do projeto.' });
     if (!record.avaliador.trim()) result.push({ step: 7, message: 'Informe o nome do avaliador.' });
-    for (const [step, question] of questions.entries()) {
+    for (const [step, question] of questionsFor(record).entries()) {
       const { complete, count, value } = score(record, step);
       const prefix = 'Q' + (step + 1) + ' · ' + question.title;
       if (!complete) {
@@ -138,17 +205,17 @@ const Core = (() => {
     }
     const ids = new Set();
     for (const record of db.avaliacoes) {
-      if (!isObject(record) || record.rubricVersion !== '1.0' ||
+      if (!isObject(record) || !rubrics.has(record.rubricVersion) ||
           !['id', 'titulo', 'avaliador', 'parecer'].every(field => typeof record[field] === 'string') ||
           !record.id.trim() || ids.has(record.id) ||
           !['rascunho', 'finalizada'].includes(record.status) ||
           !isDate(record.createdAt) || !isDate(record.updatedAt) ||
           (record.status === 'finalizada' ? !isDate(record.finalizedAt) : record.finalizedAt !== null) ||
-          !isObject(record.respostas) || Object.keys(record.respostas).length !== questions.length) {
+          !isObject(record.respostas) || Object.keys(record.respostas).length !== questionsFor(record).length) {
         throw new Error('Avaliação inválida, duplicada ou com versão de rubrica incompatível.');
       }
       ids.add(record.id);
-      for (const [index, question] of questions.entries()) {
+      for (const [index, question] of questionsFor(record).entries()) {
         const answer = record.respostas['q' + (index + 1)];
         if (!isObject(answer) || typeof answer.observacoes !== 'string' ||
             !isObject(answer.niveis) || Object.keys(answer.niveis).length !== question.items.length ||
@@ -197,7 +264,7 @@ const Core = (() => {
     return state;
   }
 
-  return { key, levels, questions, create, score, category, issues, validate, store };
+  return { key, levels, questions, questionsFor, create, score, category, issues, validate, store };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;

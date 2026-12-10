@@ -47,7 +47,7 @@
       return;
     }
     area.innerHTML = matches.map(r=>{
-      const scores = Core.questions.map((_,i)=>Core.score(r,i));
+      const scores = Core.questionsFor(r).map((_,i)=>Core.score(r,i));
       const progress = scores.filter(s=>s.complete).length;
       const info = r.status === 'finalizada' ? 'Finalizada · '+fmt(scores.reduce((a,s)=>a+s.value,0))+'/60' : 'Rascunho · '+progress+'/6 questões';
       return '<div class="project-row"><button class="project-open" data-open="'+esc(r.id)+'"><strong>'+esc(r.titulo || 'Projeto sem título')+'</strong><small>'+info+' · '+new Date(r.updatedAt).toLocaleDateString('pt-BR')+'</small></button><button class="quiet" aria-label="Excluir '+esc(r.titulo)+'" data-remove="'+esc(r.id)+'">'+icon('trash')+'</button></div>';
@@ -76,7 +76,7 @@
       const target = records().find(r=>r.id === (button.dataset.open ?? button.dataset.remove));
       if (!target) return;
       if (button.hasAttribute('data-open')) {
-        const next = Core.questions.findIndex((_,i)=>!Core.score(target,i).complete);
+        const next = Core.questionsFor(target).findIndex((_,i)=>!Core.score(target,i).complete);
         Editor.open(target,target.status==='finalizada' ? 7 : next >= 0 ? next : target.parecer.trim() ? 7 : 6);
       } else if (confirm('Excluir a avaliação “'+target.titulo+'” deste navegador?')) {
         state.db.avaliacoes = records().filter(r=>r!==target);

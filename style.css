@@ -9,3 +9,12 @@ body{margin:0}button,input,textarea,select{font:inherit;color:inherit}button,sum
 @media print{.topbar,.sitefoot,#notice,dialog{display:none!important}#main{width:100%;padding:0;margin:0}}
 dialog label.remember-reviewer{display:flex;align-items:center;gap:8px;font-weight:400;font-size:.92rem;min-height:44px}
 dialog .remember-reviewer input{width:18px;height:18px;accent-color:var(--green)}
+.print-original{display:none}
+@media print{
+  @page{size:A4;margin:0}
+  body:has(.print-original)>:not(.print-original){display:none!important}
+  body:has(.print-original){display:block!important;margin:0!important;background:white!important;height:auto!important;overflow:visible!important}
+  .print-original{display:block!important}
+  .print-original canvas{display:block;width:210mm;height:296.8mm;object-fit:contain;break-after:page}
+  .print-original canvas:last-child{break-after:auto}
+}

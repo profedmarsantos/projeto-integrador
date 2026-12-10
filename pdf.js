@@ -1,88 +1,124 @@
 (() => {
   'use strict';
-  // A4 at two device pixels per typographic point. Canvas uses the device's
-  // typefaces, including the glyphs needed for names and free-form remarks.
-  const W = 595, H = 842, M = 37, inner = W - 2*M, bottom = H - M;
-  function sheets(record) {
-    let canvas, ctx, y;
-    const pages = [];
-    const scores = Core.questions.map((_,i)=>Core.score(record,i));
-    const font = (size,bold=false) => { ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif'; };
-    const write = (s,x,at) => ctx.fillText(s,x,at);
-    function page() {
-      canvas=document.createElement('canvas'); canvas.width=W*2; canvas.height=H*2;
-      pages.push(canvas);
-      ctx=canvas.getContext('2d'); ctx.scale(2,2);
-      ctx.fillStyle='white'; ctx.fillRect(0,0,W,H);
-      ctx.fillStyle='#17251e'; ctx.strokeStyle='#637168'; ctx.lineWidth=.75;
-      font(11,true); write('IFSP',M,43);
-      font(10); write('Instituto Federal de São Paulo · Campus São José do Rio Preto',M+36,43);
-      font(18,true); write('Projeto Integrador',M,77);
-      font(10); write('III Mostra de Projetos Integradores',M,95);
-      ctx.fillRect(M,106,inner,1);
-      font(9); write('Ficha de avaliação   ·   '+(record.status==='finalizada'?'Finalizada':'Rascunho'),M,H-21);
-      write(String(pages.length),W-M-10,H-21); y=125;
-    }
-    function lines(value,width) {
-      const output=[];
-      for(const paragraph of String(value).split(/\r\n?|\n/)) {
-        let current='';
-        for(const word of paragraph.split(/\s+/).filter(Boolean)) {
-          const next=current ? current+' '+word : word;
-          if(ctx.measureText(next).width<=width){ current=next; continue; }
-          if(current) output.push(current);
-          current='';
-          for(const ch of word) {
-            if(current && ctx.measureText(current+ch).width>width) {output.push(current);current='';}
-            current+=ch;
+  const W = 595, H = 842;
+  const width = 1152, height = 1536;
+  // Coordinates are in the reference photographs, before scaling to A4.
+  const fields = [
+    {page:0, note:[1047,821], comments:[96,985,1000,150]},
+    {page:0, note:[1060,1274], comments:[91,1455,1020,77]},
+    {page:1, note:[1038,407], comments:[109,553,960,177]},
+    {page:1, note:[1026,825], comments:[96,936,969,186]},
+    {page:1, note:[1026,1216], comments:[90,1340,972,182]},
+    {page:2, note:[991,411], comments:[67,534,963,189]}
+  ];
+
+  function blankPage() {
+    const canvas = document.createElement('canvas');
+    canvas.width=width; canvas.height=height;
+    return canvas;
+  }
+  async function loadPage(number) {
+    const image = new Image();
+    image.src = './files/formulario/pagina-0'+number+'.webp';
+    await image.decode();
+    const page = blankPage();
+    page.getContext('2d').drawImage(image,0,0,width,height);
+    return page;
+  }
+  function wrap(context, value, maxWidth) {
+    const lines=[];
+    for (const paragraph of value.split(/\r\n?|\n/)) {
+      let line='';
+      for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+        const next=line ? line+' '+word : word;
+        if (context.measureText(next).width <= maxWidth) { line=next; continue; }
+        if (line) lines.push(line);
+        line='';
+        for (const char of word) {
+          if (line && context.measureText(line+char).width > maxWidth) {
+            lines.push(line); line='';
           }
+          line+=char;
         }
-        output.push(current);
       }
-      return output;
+      lines.push(line);
     }
-    function box(label,value,options={}) {
-      const side=options.score!==undefined ? 66 : 0;
-      font(11);
-      const content=lines(value || '—',inner-side-22);
-      let index=0;
-      while(index<content.length){
-        if(bottom-y<67) page();
-        const count=Math.min(content.length-index,Math.floor((bottom-y-33)/15));
-        const height=33+count*15;
-        ctx.fillStyle='#edf1ed';ctx.fillRect(M,y,inner,22);
-        ctx.strokeStyle='#69726b';ctx.strokeRect(M,y,inner,height);
-        ctx.fillStyle='#16251c';font(10,true);write(label+(index?' (continuação)':''),M+9,y+15);
-        if(side) {
-          const x=W-M-side;ctx.strokeRect(x,y,side,height);
-          write('Nota',x+9,y+15);font(13,true);write(options.score,x+9,y+41);
-        }
-        font(11);
-        for(let i=0;i<count;i++) write(content[index+i],M+9,y+38+i*15);
-        index+=count;y+=height;
+    return lines;
+  }
+  function field(ctx, rect, value, label, overflow) {
+    if (!value.trim()) return;
+    const [x,y,w,h]=rect;
+    ctx.save();
+    ctx.textBaseline='top'; ctx.fillStyle='#102a58';
+    let font=24, lines, spacing;
+    do {
+      ctx.font=font+'px Arial, sans-serif';
+      spacing=Math.ceil(font*1.18);
+      lines=wrap(ctx,value,w);
+      if (spacing*lines.length<=h || font<=17) break;
+      font--;
+    } while (true);
+    const capacity=Math.max(1,Math.floor(h/spacing));
+    if (lines.length>capacity) {
+      // Keep a legible form and carry the full field to a continuation sheet.
+      overflow.push({label, value});
+      lines=lines.slice(0,capacity-1).concat('Ver anexo '+overflow.length);
+    }
+    lines.forEach((line,i)=>ctx.fillText(line,x,y+i*spacing));
+    ctx.restore();
+  }
+  function grade(ctx,point,value) {
+    ctx.save();ctx.font='bold 31px Arial, sans-serif';ctx.textAlign='center';
+    ctx.textBaseline='middle';ctx.fillStyle='#102a58';
+    ctx.fillText(value,...point);ctx.restore();
+  }
+  function appendOverflow(pages,entries) {
+    let ctx,y;
+    function next() {
+      const canvas=blankPage();pages.push(canvas);ctx=canvas.getContext('2d');
+      ctx.fillStyle='white';ctx.fillRect(0,0,width,height);
+      ctx.fillStyle='#14201d';ctx.font='bold 29px Arial';ctx.fillText('Continuação da ficha de avaliação',64,80);
+      ctx.font='22px Arial';y=146;
+    }
+    entries.forEach(({label,value},i)=>{
+      if (!ctx || y>1390) next();
+      ctx.font='bold 23px Arial';ctx.fillText('Anexo '+(i+1)+' · '+label,64,y);y+=45;
+      ctx.font='22px Arial';
+      for (const line of wrap(ctx,value,width-128)) {
+        if (y>height-66) next();
+        ctx.fillText(line,64,y);y+=30;
       }
+      y+=28;
+    });
+  }
+  async function sheets(record) {
+    const pages=await Promise.all([1,2,3,4].map(loadPage));
+    const ctx=pages.map(page=>page.getContext('2d'));
+    const overflow=[];
+    if (record.status!=='finalizada') {
+      ctx[0].font='bold 19px Arial';ctx[0].fillStyle='#102a58';
+      ctx[0].fillText('Rascunho · avaliação em andamento',96,285);
     }
-    function question(i){
-      const q=Core.questions[i], s=scores[i];
-      box((i+1)+' · '+q.title+(s.complete?'':' (parcial)'),q.help,{score:s.count?App.fmt(s.value):'—'});
-      box('Observações',record.respostas['q'+(i+1)].observacoes);
-      y+=14;
-    }
-    page();font(13,true);write('FORMULÁRIO DE AVALIAÇÃO DE PROJETOS INTEGRADOS',M,y+10);y+=23;
-    box('Título do projeto',record.titulo);box('Avaliador',record.avaliador);y+=12;
-    question(0);question(1);
-    page();question(2);question(3);question(4);
-    page();question(5);
-    box('Somatório '+(scores.every(s=>s.complete)?'final':'parcial')+' (máximo 60 pontos)',App.fmt(scores.reduce((sum,s)=>sum+s.value,0))+' / 60');
-    y+=14;box('7 · Opinião sobre a relevância e aplicabilidade do projeto',record.parecer);
-    page();font(14,true);write('Escala de avaliação por questão',M,y+12);y+=25;
-    box('0,1 a 5,0 · Insatisfatório','Descrição incompleta que não permite interpretação clara das características em foco. Justificar a nota.');
-    box('5,1 a 8,0 · Satisfatório','Descrição completa, mas sem clareza suficiente para interpretar a característica em foco.');
-    box('8,1 a 10,0 · Muito bom','Descrição completa que permite interpretação clara da característica em foco.');
-    y+=15;box('Regra adotada no aplicativo','Notas de 0,0 a 5,0 exigem justificativa.');
+    // Replace only the handwritten sample in the evaluator's cell with
+    // unmarked paper from that same cell, following the slope of its border.
+    ctx[0].drawImage(pages[0],709,440,371,49,327,444,371,49);
+    field(ctx[0],[320,388,756,39],record.titulo,'Título do projeto',overflow);
+    field(ctx[0],[320,441,755,39],record.avaliador,'Avaliador',overflow);
+    const scores=fields.map((f,i)=>{
+      const score=Core.score(record,i);
+      if (score.count) grade(ctx[f.page],f.note,App.fmt(score.value));
+      let observations=record.respostas['q'+(i+1)].observacoes;
+      if (i===0 && record.rubricVersion==='2.0') {
+        observations=['A nota desta questão considera somente o título.',observations].filter(Boolean).join('\n');
+      }
+      field(ctx[f.page],f.comments,observations,'Observações da questão '+(i+1),overflow);
+      return score;
+    });
+    if(scores.every(s=>s.complete)) grade(ctx[2],[996,813],App.fmt(scores.reduce((n,s)=>n+s.value,0)));
+    field(ctx[2],[55,1076,996,435],record.parecer,'Parecer do avaliador',overflow);
+    appendOverflow(pages,overflow);
     return pages;
   }
-
   function encode(pages) {
     const encoder=new TextEncoder(), parts=[], offsets=[0];
     let size=0;
@@ -99,11 +135,13 @@
     object(1,['<< /Type /Catalog /Pages 2 0 R >>']);
     object(2,['<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>']);
     pages.forEach((p,i)=>{
-      const id=3+i*3, binary=atob(p.toDataURL('image/jpeg',.9).split(',')[1]);
+      const id=3+i*3, binary=atob(p.toDataURL('image/jpeg',.96).split(',')[1]);
       const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
       object(id,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Sheet '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>']);
       object(id+1,['<< /Type /XObject /Subtype /Image /Width '+p.width+' /Height '+p.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n',bytes,'\nendstream']);
-      const paint='q '+W+' 0 0 '+H+' 0 0 cm /Sheet Do Q\n';
+      // Center the photographed sheet on A4 without stretching the original.
+      const height = W * p.height / p.width;
+      const paint = 'q '+W+' 0 0 '+height+' 0 '+((H-height)/2)+' cm /Sheet Do Q\n';
       object(id+2,['<< /Length '+paint.length+' >>\nstream\n',paint,'endstream']);
       p.width=p.height=1;
     });
@@ -113,8 +151,18 @@
     append('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
     return new Blob(parts,{type:'application/pdf'});
   }
-  window.Pdf={save(record){
+  async function save(record) {
     const name=record.titulo.replace(/[<>:"/\\|?*\x00-\x1f]/g,' ').trim().slice(0,100)||'Projeto';
-    App.download(encode(sheets(record)),name+' - avaliação.pdf');
-  }};
+    App.download(encode(await sheets(record)),name+' - avaliação.pdf');
+  }
+  async function print(record) {
+    const pages=await sheets(record);
+    const report=document.createElement('article');
+    report.className='print-original';
+    report.append(...pages);
+    document.body.append(report);
+    window.addEventListener('afterprint',()=>report.remove(),{once:true});
+    window.print();
+  }
+  window.Pdf={save,print};
 })();

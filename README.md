@@ -1,6 +1,6 @@
 # Avaliação de Projetos Integradores
 
-Aplicativo para avaliar projetos da III Mostra de Projetos Integradores do IFSP, Campus São José do Rio Preto. O professor atribui níveis aos 24 subcritérios e registra um parecer. O aplicativo calcula as seis notas e o total de até 60 pontos.
+Aplicativo para avaliar projetos da III Mostra de Projetos Integradores do IFSP, Campus São José do Rio Preto. O professor avalia seis questões e registra um parecer. Cada questão vale 10 pontos e o total é de até 60 pontos.
 
 ## Abrir no celular
 
@@ -19,6 +19,8 @@ Se a porta 8080 estiver ocupada, execute `node servidor.cjs 8081`. Escolha a por
 
 ## Avaliar um projeto
 
+As avaliações novas usam 18 controles extraídos dos enunciados. A primeira questão considera somente o título. As avaliações já iniciadas usam a rubrica original de 24 controles, inclusive ao retomar um rascunho ou importar um backup. Cada ficha conserva os critérios e os pesos usados na sua criação.
+
 Crie uma avaliação e informe o título e o avaliador. Em cada questão, deslize o controle ou toque no nível desejado. Os níveis correspondem a 0%, 50%, 75% e 100% do peso do subcritério. Uma seleção de zero representa uma avaliação válida. Um item sem seleção continua pendente.
 
 Registre uma justificativa para cada questão com nota de até 5,0. Preencha o parecer e revise a avaliação antes de finalizar. Uma avaliação finalizada pode ser reaberta para ajustes.
@@ -27,8 +29,8 @@ Registre uma justificativa para cada questão com nota de até 5,0. Preencha o p
 
 As alterações são salvas no navegador do aparelho usado para avaliar. Confira o indicador de salvamento. Utilize o mesmo navegador, perfil, endereço e porta para retomar. A navegação privada, a limpeza dos dados do site e a mudança de aparelho podem impedir o acesso aos registros.
 
-Exporte o backup JSON para guardar uma cópia das avaliações ou transferi-las a outro aparelho. Use a importação para recuperar a cópia. Na revisão, é possível baixar o PDF diretamente ou imprimir a avaliação pelo diálogo do navegador.
+Exporte o backup JSON para guardar uma cópia das avaliações ou transferi-las a outro aparelho. Use a importação para recuperar a cópia. Na tela final, baixe ou imprima a ficha. O aplicativo preenche as quatro imagens do original com os dados da avaliação. Um campo cujo texto ultrapasse o espaço disponível remete a um anexo com seu conteúdo integral.
 
 ## Conferir as regras
 
-Execute `node --test core.test.cjs` na pasta do projeto. As regras de pontuação, pesos, critérios de aceitação e decisões provisórias estão no [documento de requisitos](files/PRD-avaliacao-projetos-integradores.md). As quatro páginas da ficha institucional estão em [files/formulario](files/formulario/).
+Execute `node --test core.test.cjs` na pasta do projeto. O [documento de requisitos inicial](files/PRD-avaliacao-projetos-integradores.md) descreve a rubrica 1.0. O arquivo [core.js](core.js) contém os critérios e pesos de ambas as versões. Consulte as quatro páginas da [ficha institucional](files/formulario/).

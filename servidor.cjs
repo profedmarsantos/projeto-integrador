@@ -18,6 +18,10 @@ const assets = new Map([
 ]);
 
 const port = Number(process.argv[2] ?? 8080);
+for (const number of [1,2,3,4]) {
+  const file = 'files/formulario/pagina-0'+number+'.webp';
+  assets.set('/'+file,[file,'image/webp']);
+}
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error('Use uma porta entre 1 e 65535. Exemplo: node servidor.cjs 8080');
   process.exit(1);
