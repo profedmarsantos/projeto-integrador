@@ -29,6 +29,8 @@ body:has(.ed-shell) #main {
 .ed-body {min-height:0; padding:clamp(10px,2vh,20px) clamp(12px,3vw,30px) 0}
 .ed-question {display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; align-items:start}
 .ed-heading {display:flex; align-items:center; justify-content:space-between; gap:6px}
+.ed-home {margin-left:auto; flex:none; min-height:44px; min-width:50px; padding:4px 10px; border:1px solid var(--ed-line); border-radius:8px; background:#fff; color:var(--ed-green); font-weight:650}
+.ed-heading h1 {min-width:0; overflow-wrap:anywhere}
 .ed-heading h1 {font-size:clamp(1.35rem,3.6vw,2rem); font-weight:650; letter-spacing:-.04em; line-height:1.12}
 .ed-items {min-height:0; height:100%; overflow:hidden; display:flex; flex-direction:column; justify-content:center}
 .ed-item {flex:none; min-width:0; padding:clamp(5px,1.4vh,16px) 4px}

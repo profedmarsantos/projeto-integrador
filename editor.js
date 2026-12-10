@@ -52,6 +52,7 @@
 
   function stepHeading(title) {
     return `<header class="ed-heading"><h1 tabindex="-1">${esc(title)}</h1>
+      <button type="button" class="ed-home" data-action="home" aria-label="Início — voltar a Meus projetos">Início</button>
       <button type="button" class="ed-menu" data-action="menu" aria-label="Opções da avaliação" aria-haspopup="dialog" title="Opções da avaliação"><span aria-hidden="true">•••</span></button></header>`;
   }
 
@@ -329,6 +330,7 @@
     const action=el.dataset.action;
     switch (action) {
       case 'home':
+        flushScore();
         observer?.disconnect();
         return App.home();
       case 'pdf': case 'print': return exportFile(action,el);
