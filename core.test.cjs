@@ -22,15 +22,43 @@ function mockStorage() {
   };
 }
 
-test('novas avaliações usam 18 critérios da versão 2.0, com peso 10 por questão', () => {
+test('novas avaliações usam a escala 3.0 com os 18 critérios e pesos da 2.0', () => {
   const record = Core.create();
-  assert.equal(record.rubricVersion, '2.0');
+  assert.equal(record.rubricVersion, '3.0');
+  assert.ok(Core.usesContinuousScale(record));
+  assert.equal(Core.usesContinuousScale({rubricVersion: '2.0'}), false);
+  assert.equal(Core.usesContinuousScale({rubricVersion: '1.0'}), false);
   assert.equal(Core.questionsFor(record), Core.questions);
+  assert.deepEqual(Core.questionsFor(record), Core.questionsFor({rubricVersion: '2.0'}));
   assert.deepEqual(Core.questions.map(q => q.items.length), [2, 5, 2, 1, 3, 5]);
   assert.doesNotMatch(JSON.stringify(Core.questions[0]), /resumo/i);
   const ids = Core.questions.flatMap(q => q.items.map(item => item.id));
   assert.equal(new Set(ids).size, 18);
   for (const q of Core.questions) assert.equal(q.items.reduce((sum, i) => sum + i.weight, 0), 10);
+});
+
+test('cada décimo de 0,0 a 10,0 é aceito, calculado e recuperado no armazenamento', () => {
+  const storage = mockStorage();
+  const state = Core.store(storage);
+  const record = Core.create('Escala numérica');
+  state.db.avaliacoes.push(record);
+  for (let step = 0; step <= 100; step++) {
+    fill(record, step);
+    state.save();
+    const loaded = Core.store(storage).db.avaliacoes[0];
+    for (const [index, question] of Core.questions.entries()) {
+      assert.deepEqual(Core.score(loaded, index), { value: step / 10, complete: true, count: question.items.length });
+      assert.deepEqual(Object.values(loaded.respostas['q' + (index + 1)].niveis), question.items.map(() => step));
+    }
+  }
+  const selected = record.respostas.q4.niveis;
+  selected['4.1'] = null;
+  state.save();
+  assert.deepEqual(Core.score(Core.store(storage).db.avaliacoes[0], 3), { value: 0, complete: false, count: 0 });
+  for (const invalid of [-1, 101, 0.1, NaN, Infinity, '50', false, undefined]) {
+    selected['4.1'] = invalid;
+    assert.throws(() => state.save(), /questão 4/);
+  }
 });
 
 test('avaliações com o mesmo título são independentes e distinguem zero de pendente', () => {
@@ -49,6 +77,11 @@ test('avaliações com o mesmo título são independentes e distinguem zero de p
 
 test('arredonda a questão depois da soma e exige justificativa conforme a nota exibida', () => {
   const r = Core.create('Feira');
+  // 3,3 × 0,4 + 6,1 × 0,2 + 9,9 × 0,4 = 6,50
+  r.respostas.q5.niveis = { '5.1': 33, '5.2': 61, '5.3': 99 };
+  assert.equal(Core.score(r, 4).value, 6.5);
+  r.respostas.q1.niveis = { '1.1': 67, '1.2': 68 };
+  assert.equal(Core.score(r, 0).value, 6.8);
   r.respostas.q1.niveis = { '1.1': 75, '1.2': 100 };
   assert.deepEqual(Core.score(r, 0), { value: 8.8, complete: true, count: 2 });
   r.respostas.q1.niveis['1.2'] = 75;
@@ -149,7 +182,7 @@ test('valida estrutura e consistência do backup, inclusive registros finalizado
     data => { data.avaliacoes[0].createdAt = 'ontem'; },
     data => { data.avaliacoes[0].rubricVersion = '3'; },
     data => { delete data.avaliacoes[0].respostas.q4; },
-    data => { data.avaliacoes[0].respostas.q1.niveis['1.1'] = 33; },
+    data => { data.avaliacoes[0].respostas.q1.niveis['1.1'] = 101; },
     data => { data.avaliacoes[0].respostas.q1.observacoes = null; },
     data => { data.avaliacoes[0].status = 'finalizada'; data.avaliacoes[0].finalizedAt = r.createdAt; }
   ];
@@ -160,7 +193,7 @@ test('valida estrutura e consistência do backup, inclusive registros finalizado
   }
 });
 
-test('abre a ficha histórica e preserva o backup 1.0 ao salvar fichas 2.0', () => {
+test('preserva rascunhos e finalizadas 1.0 e 2.0 ao abrir, salvar e importar backup misto com 3.0', () => {
   // Exemplo no formato histórico, independente dos IDs e pesos do código em teste.
   const finalized = {
     id: 'mostra-2026', rubricVersion: '1.0', titulo: 'Horta', avaliador: 'Avaliadora',
@@ -179,7 +212,15 @@ test('abre a ficha histórica e preserva o backup 1.0 ao salvar fichas 2.0', () 
   const draft = structuredClone(finalized);
   Object.assign(draft, { id: 'rascunho-2026', status: 'rascunho', finalizedAt: null, parecer: '' });
   draft.respostas.q4.niveis['4.2'] = null;
-  const original = { schemaVersion: 1, avaliacoes: [finalized, draft] };
+  const finalizedV2 = structuredClone(finalized);
+  Object.assign(finalizedV2, { id: 'mostra-v2', rubricVersion: '2.0' });
+  finalizedV2.respostas.q1.niveis = { '1.1': 75, '1.2': 100 };
+  finalizedV2.respostas.q3.niveis = { '3.1': 50, '3.2': 100 };
+  finalizedV2.respostas.q4.niveis = { '4.1': 0 };
+  const draftV2 = structuredClone(finalizedV2);
+  Object.assign(draftV2, { id: 'rascunho-v2', status: 'rascunho', finalizedAt: null });
+  draftV2.respostas.q1.niveis['1.1'] = null;
+  const original = { schemaVersion: 1, avaliacoes: [finalized, draft, finalizedV2, draftV2] };
   const storage = mockStorage();
   storage.setItem(Core.key, JSON.stringify(original));
   const session = Core.store(storage);
@@ -191,14 +232,24 @@ test('abre a ficha histórica e preserva o backup 1.0 ao salvar fichas 2.0', () 
   assert.deepEqual(questions.map((_, i) => Core.score(oldFinal, i).value), [6.5, 7.5, 7.5, 5, 8, 10]);
   assert.deepEqual(Core.issues(oldFinal), []);
   assert.deepEqual(Core.issues(oldDraft).map(i => i.step), [3, 6]);
+  const [, , savedV2, savedDraftV2] = session.db.avaliacoes;
+  assert.deepEqual(Core.questionsFor(savedV2).map((_, i) => Core.score(savedV2, i).value), [8.8, 7.5, 7.5, 0, 8, 10]);
+  assert.deepEqual(Core.issues(savedV2), []);
+  assert.deepEqual(Core.issues(savedDraftV2).map(i => i.step), [0]);
   assert.deepEqual(session.db, original);
 
   const recent = Core.create('Nova avaliação');
+  recent.respostas.q4.niveis['4.1'] = 43;
   session.db.avaliacoes.push(recent);
   session.save();
   const mixedBackup = JSON.parse(storage.getItem(Core.key));
-  assert.deepEqual(Core.validate(mixedBackup), { schemaVersion: 1, avaliacoes: [finalized, draft, recent] });
+  assert.deepEqual(Core.validate(mixedBackup), { schemaVersion: 1, avaliacoes: [...original.avaliacoes, recent] });
   assert.deepEqual(Core.store(storage).db, mixedBackup);
+  for (const legacy of [oldDraft, savedDraftV2]) {
+    const invalid = structuredClone(legacy);
+    invalid.respostas.q1.niveis['1.1'] = 33;
+    assert.throws(() => Core.validate({schemaVersion: 1, avaliacoes: [invalid]}), /questão 1/);
+  }
   mixedBackup.avaliacoes[0].rubricVersion = '2.0';
   assert.throws(() => Core.validate(mixedBackup), /questão 1/);
 });

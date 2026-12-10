@@ -108,7 +108,7 @@
       const score=Core.score(record,i);
       if (score.count) grade(ctx[f.page],f.note,App.fmt(score.value));
       let observations=record.respostas['q'+(i+1)].observacoes;
-      if (i===0 && record.rubricVersion==='2.0') {
+      if (i===0 && record.rubricVersion!=='1.0') {
         observations=['A nota desta questão considera somente o título.',observations].filter(Boolean).join('\n');
       }
       field(ctx[f.page],f.comments,observations,'Observações da questão '+(i+1),overflow);

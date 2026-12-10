@@ -1,4 +1,4 @@
-const cacheName = 'ifsp-pi-caderno-v3';
+const cacheName = 'ifsp-pi-caderno-v4';
 const assets = ['./','./index.html','./app.js','./core.js','./pdf.js','./editor.js','./style.css','./editor.css'];
 for (const number of [1,2,3,4]) assets.push('./files/formulario/pagina-0'+number+'.webp');
 self.addEventListener('install',event=>{

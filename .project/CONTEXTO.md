@@ -12,6 +12,8 @@ Em 10 de dezembro de 2026, a revisão solicitada passou a usar a rubrica 2.0 par
 
 O editor apresenta uma questão por tela, com paginação interna de critérios quando necessário. O relatório usa as quatro fotografias da ficha nas proporções originais. O título, o avaliador, as notas, o total e os textos são posicionados nas células correspondentes. A Q1 da rubrica nova recebe uma observação identificando o escopo da nota. Textos extensos têm continuação em anexo. As imagens são incluídas no cache offline.
 
+A rubrica 3.0 substituiu os quatro níveis por uma nota de 0,0 a 10,0 por critério, em passos de 0,1. Ela mantém os 18 critérios e pesos da versão 2.0. Cada valor é armazenado como um inteiro de 0 a 100 representando décimos. A nota da questão é a média ponderada, arredondada a uma casa decimal quando os critérios são somados. O valor nulo significa pendente. Fichas anteriores conservam os quatro níveis e sua versão ao retomar, editar e exportar.
+
 ## Verificações
 
 O cadastro começa com o avaliador em branco. Ao iniciar uma avaliação, a opção “Lembrar meu nome neste navegador” permite guardar o nome para os próximos cadastros. Desmarcar a opção ao iniciar outra avaliação remove a preferência. O nome gravado em cada ficha é independente.
@@ -23,3 +25,7 @@ Em 9 de dezembro de 2026, foi verificado o fluxo completo com 24 seleções, par
 Na revisão de 10 de dezembro, os dez testes passaram, incluindo a leitura de rascunho e ficha finalizada no formato histórico e sua preservação integral após salvar uma avaliação nova. No Chrome, o PDF de teste da ficha histórica teve quatro páginas e total de 31,5. O teste com 300 frases gerou nove páginas e preservou o final do texto no anexo.
 
 No Chrome em 320 × 568 e 390 × 740 pixels, todas as etapas couberam sem rolagem da página. A navegação interna das questões com cinco controles e as ações no rodapé foram testadas por coordenadas de toque. A avaliação de teste nova chegou a 60/60 e o botão de download gerou quatro páginas. A comparação dos registros de teste confirmou que a ficha 1.0 permaneceu idêntica após finalizar a ficha 2.0.
+
+Os onze testes da versão 3.0 passaram. Foram verificadas as 101 posições e a conservação de rascunhos e fichas finalizadas das versões 1.0 e 2.0 ao salvar e retomar um backup misto.
+
+No Chrome com tela de 320 × 568, as seis questões couberam sem rolar ou dividir os controles em grupos. Foram conferidos o arraste por toque, a seleção por teclado, a preservação das notas antigas e o download do PDF de quatro páginas com total de 60/60.

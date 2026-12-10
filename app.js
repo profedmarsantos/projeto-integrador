@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmt = n => Number(n).toLocaleString('pt-BR', {minimumFractionDigits:1,maximumFractionDigits:1});
+  const fmt = new Intl.NumberFormat('pt-BR', {minimumFractionDigits:1,maximumFractionDigits:1}).format;
   const glyphs = {
     archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9m-9 4h4"/>',
     device:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',

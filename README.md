@@ -19,9 +19,9 @@ Se a porta 8080 estiver ocupada, execute `node servidor.cjs 8081`. Escolha a por
 
 ## Avaliar um projeto
 
-As avaliações novas usam 18 controles extraídos dos enunciados. A primeira questão considera somente o título. As avaliações já iniciadas usam a rubrica original de 24 controles, inclusive ao retomar um rascunho ou importar um backup. Cada ficha conserva os critérios e os pesos usados na sua criação.
+As avaliações novas usam 18 controles extraídos dos enunciados. A primeira questão considera somente o título. Cada ficha conserva os critérios, a escala e os pesos usados na sua criação, inclusive ao retomar um rascunho ou importar um backup.
 
-Crie uma avaliação e informe o título e o avaliador. Em cada questão, deslize o controle ou toque no nível desejado. Os níveis correspondem a 0%, 50%, 75% e 100% do peso do subcritério. Uma seleção de zero representa uma avaliação válida. Um item sem seleção continua pendente.
+Crie uma avaliação e informe o título e o avaliador. Deslize cada marcador para atribuir uma nota de 0,0 a 10,0 em passos de 0,1. A nota da questão é a média ponderada dos critérios, arredondada a uma casa decimal. Um zero atribuído é válido. Um critério sem seleção continua pendente. Fichas das versões 1.0 e 2.0 mantêm os quatro níveis originais.
 
 Registre uma justificativa para cada questão com nota de até 5,0. Preencha o parecer e revise a avaliação antes de finalizar. Uma avaliação finalizada pode ser reaberta para ajustes.
 
@@ -33,4 +33,4 @@ Exporte o backup JSON para guardar uma cópia das avaliações ou transferi-las 
 
 ## Conferir as regras
 
-Execute `node --test core.test.cjs` na pasta do projeto. O [documento de requisitos inicial](files/PRD-avaliacao-projetos-integradores.md) descreve a rubrica 1.0. O arquivo [core.js](core.js) contém os critérios e pesos de ambas as versões. Consulte as quatro páginas da [ficha institucional](files/formulario/).
+Execute `node --test core.test.cjs` na pasta do projeto. O [documento de requisitos inicial](files/PRD-avaliacao-projetos-integradores.md) descreve a rubrica 1.0. O arquivo [core.js](core.js) contém os critérios e pesos de cada versão. Consulte as quatro páginas da [ficha institucional](files/formulario/).

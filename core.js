@@ -66,7 +66,7 @@ const Core = (() => {
     }
   ];
 
-  // Os enunciados de Q2 a Q6 são os mesmos da ficha nas duas versões.
+  // Q2 a Q6 mantêm os enunciados da ficha original.
   const questions = [
     {
       title: 'Título do projeto',
@@ -124,8 +124,18 @@ const Core = (() => {
     }
   ];
 
-  const currentVersion = '2.0';
-  const rubrics = new Map([['1.0', questionsV1], [currentVersion, questions]]);
+  const currentVersion = '3.0';
+  const rubrics = new Map([['1.0', questionsV1], ['2.0', questions], ['3.0', questions]]);
+
+  function usesContinuousScale(record) {
+    return record.rubricVersion === '3.0';
+  }
+
+  function validLevel(record, level) {
+    if (level === null) return true;
+    if (usesContinuousScale(record)) return Number.isInteger(level) && level >= 0 && level <= 100;
+    return levels.includes(level);
+  }
 
   function questionsFor(record) {
     const selected = rubrics.get(record.rubricVersion);
@@ -154,15 +164,15 @@ const Core = (() => {
   function score(record, index) {
     const items = questionsFor(record)[index].items;
     const selected = record.respostas['q' + (index + 1)].niveis;
-    let quarters = 0;
+    let hundredths = 0;
     let count = 0;
     for (const item of items) {
       const level = selected[item.id];
       if (level === null) continue;
-      quarters += item.weight * (level / 25);
+      hundredths += item.weight * level;
       count++;
     }
-    return { value: Math.round(quarters * 10 / 4) / 10, complete: count === items.length, count };
+    return { value: Math.round(hundredths / 10) / 10, complete: count === items.length, count };
   }
 
   function category(value) {
@@ -219,7 +229,7 @@ const Core = (() => {
         const answer = record.respostas['q' + (index + 1)];
         if (!isObject(answer) || typeof answer.observacoes !== 'string' ||
             !isObject(answer.niveis) || Object.keys(answer.niveis).length !== question.items.length ||
-            !question.items.every(({ id }) => answer.niveis[id] === null || levels.includes(answer.niveis[id]))) {
+            !question.items.every(({ id }) => validLevel(record, answer.niveis[id]))) {
           throw new Error('Respostas inválidas na questão ' + (index + 1) + '.');
         }
       }
@@ -264,7 +274,7 @@ const Core = (() => {
     return state;
   }
 
-  return { key, levels, questions, questionsFor, create, score, category, issues, validate, store };
+  return { key, levels, questions, questionsFor, usesContinuousScale, create, score, category, issues, validate, store };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Core;
